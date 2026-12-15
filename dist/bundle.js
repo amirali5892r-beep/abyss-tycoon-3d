@@ -2342,8 +2342,8 @@ var MATERIALS = [
     id: "gravel",
     name: "Crushed Gravel",
     description: "Dense aggregate gravel deliveries. Packs down fast for higher payouts.",
-    cost: 45,
-    cashValue: 7,
+    cost: 90,
+    cashValue: 10,
     fillAmount: 1.8,
     color: 9147033,
     shape: "gravel",
@@ -2354,8 +2354,8 @@ var MATERIALS = [
     id: "limestone",
     name: "Quarry Limestone",
     description: "Chunky pale quarry boulders that thud deep into the pit floor.",
-    cost: 140,
-    cashValue: 16,
+    cost: 280,
+    cashValue: 24,
     fillAmount: 3.2,
     color: 13747368,
     shape: "rock",
@@ -2366,8 +2366,8 @@ var MATERIALS = [
     id: "scrap_iron",
     name: "Scrap Iron & Girders",
     description: "Rusty steel I-beams and heavy salvage scrap with metallic clangs.",
-    cost: 320,
-    cashValue: 34,
+    cost: 640,
+    cashValue: 51,
     fillAmount: 5.5,
     color: 9063218,
     shape: "girder",
@@ -2378,8 +2378,8 @@ var MATERIALS = [
     id: "concrete",
     name: "Concrete Rubble",
     description: "Demolition slabs and broken highway blocks for huge pit volume.",
-    cost: 680,
-    cashValue: 72,
+    cost: 1360,
+    cashValue: 108,
     fillAmount: 9.5,
     color: 10659755,
     shape: "slab",
@@ -2390,8 +2390,8 @@ var MATERIALS = [
     id: "ore_geode",
     name: "Raw Mineral Ore",
     description: "High-density glittering mineral boulders worth top site bonuses.",
-    cost: 1400,
-    cashValue: 165,
+    cost: 2800,
+    cashValue: 248,
     fillAmount: 16,
     color: 4110537,
     shape: "ore",
@@ -2404,7 +2404,7 @@ var AUTOMATIONS = [
     id: "chute_1",
     name: "Gravity Chute Bay",
     description: "Installs an automated rim chute that tips material into the pit.",
-    baseCost: 55,
+    baseCost: 220,
     costScale: 1.75,
     maxLevel: 5,
     baseDropsPerSec: 0.65,
@@ -2416,7 +2416,7 @@ var AUTOMATIONS = [
     id: "belt_2",
     name: "Sorting Conveyor Belt",
     description: "Motorized roller belt continuously feeding sorted gravel and stone.",
-    baseCost: 170,
+    baseCost: 340,
     costScale: 1.8,
     maxLevel: 5,
     baseDropsPerSec: 1.15,
@@ -2428,7 +2428,7 @@ var AUTOMATIONS = [
     id: "hopper_3",
     name: "Dual Hopper Loader",
     description: "Twin-bin quarry feeder pouring steady streams over the cliff.",
-    baseCost: 420,
+    baseCost: 840,
     costScale: 1.85,
     maxLevel: 5,
     baseDropsPerSec: 1.7,
@@ -2440,7 +2440,7 @@ var AUTOMATIONS = [
     id: "crane_4",
     name: "Heavy Dump Conveyor",
     description: "Reinforced industrial line dropping heavy rubble & iron salvage.",
-    baseCost: 950,
+    baseCost: 1900,
     costScale: 1.9,
     maxLevel: 5,
     baseDropsPerSec: 2.3,
@@ -2452,7 +2452,7 @@ var AUTOMATIONS = [
     id: "feeder_5",
     name: "Excavator Rim Feeder",
     description: "High-throughput sorting rig built for deep quarry operations.",
-    baseCost: 2100,
+    baseCost: 4200,
     costScale: 1.95,
     maxLevel: 5,
     baseDropsPerSec: 3,
@@ -2464,7 +2464,7 @@ var AUTOMATIONS = [
     id: "mega_6",
     name: "Mega Quarry Line",
     description: "Top-tier automated sorting complex raining massive payouts nonstop.",
-    baseCost: 4500,
+    baseCost: 9000,
     costScale: 2,
     maxLevel: 5,
     baseDropsPerSec: 4,
@@ -2479,7 +2479,7 @@ var TOOL_UPGRADES = [
     name: "Handheld Shovel",
     tierNames: ["Rusty Shovel", "Steel Spade", "Trench Scoop", "Hydraulic Shovel", "Quarry Auger"],
     description: "Fast scoops over the rim. Upgrades add more clods per swing and faster rhythm.",
-    baseCost: 35,
+    baseCost: 70,
     costScale: 2.1,
     maxLevel: 5,
     baseCooldown: 0.36,
@@ -2491,7 +2491,7 @@ var TOOL_UPGRADES = [
     name: "Junker Wheelbarrow",
     tierNames: ["Junker Barrow", "Steel Barrow", "Dual-Wheel Cart", "Motor Dump Cart", "Loader Bucket"],
     description: "Heaves a heavy avalanche of mixed debris into the pit in one dump.",
-    baseCost: 65,
+    baseCost: 130,
     costScale: 2.15,
     maxLevel: 5,
     baseCooldown: 0.85,
@@ -2503,7 +2503,7 @@ var TOOL_UPGRADES = [
     name: "Gravity Launcher",
     tierNames: ["Gravity Launcher", "Pneumatic Cannon", "Heavy Mortar", "Mag-Rail Chute", "Mass Driver"],
     description: "Fires high-value boulders & girders deep into the center of the pit.",
-    baseCost: 95,
+    baseCost: 190,
     costScale: 2.2,
     maxLevel: 5,
     baseCooldown: 0.62,
@@ -2524,7 +2524,7 @@ var GEAR_UPGRADES = [
     id: "valueBoost",
     name: "Site Assay Contract",
     description: "Increases cash payout for every item hitting the pit floor by +25% per level.",
-    baseCost: 160,
+    baseCost: 320,
     costScale: 2.25,
     maxLevel: 5
   }
@@ -2604,11 +2604,10 @@ async function loadSave() {
   const storage = window.pillowfort?.storage;
   if (storage) {
     try {
-      const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 600));
+      const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 1200));
       const loaded = await Promise.race([storage.get(SAVE_KEY, null), timeout]);
-      return hydrateSave(loaded);
+      if (loaded !== null && loaded !== void 0) return hydrateSave(loaded);
     } catch {
-      return structuredClone(DEFAULT_SAVE);
     }
   }
   const raw = safeLocalGet(SAVE_KEY);
@@ -2620,12 +2619,11 @@ async function loadSave() {
   }
 }
 function persistSave(data) {
+  safeLocalSet(SAVE_KEY, JSON.stringify(data));
   const storage = window.pillowfort?.storage;
   if (storage) {
     void storage.set(SAVE_KEY, data).catch(() => {
     });
-  } else {
-    safeLocalSet(SAVE_KEY, JSON.stringify(data));
   }
 }
 function registerAutoSave(getSnapshot) {
@@ -2682,6 +2680,8 @@ var QuarryWorld = class {
   pitWallMat;
   fillMound;
   fillMoundMat;
+  pitWall;
+  currentPitBottomY = PIT_BOTTOM_Y;
   conveyorTemplate = null;
   registerLedMat = null;
   registerPulse = 0;
@@ -2800,10 +2800,10 @@ var QuarryWorld = class {
       wPos.setZ(i, z * scale);
     }
     wallGeo.computeVertexNormals();
-    const pitWall = new THREE.Mesh(wallGeo, this.pitWallMat);
-    pitWall.position.y = -pitDepth * 0.5 + 0.1;
-    pitWall.receiveShadow = true;
-    this.scene.add(pitWall);
+    this.pitWall = new THREE.Mesh(wallGeo, this.pitWallMat);
+    this.pitWall.position.y = -pitDepth * 0.5 + 0.1;
+    this.pitWall.receiveShadow = true;
+    this.scene.add(this.pitWall);
     const metalTex = this.loadTexture("assets/textures/industrial_metal.png", 12, 1, true);
     const rimMat = new THREE.MeshStandardMaterial({
       map: metalTex,
@@ -2841,7 +2841,7 @@ var QuarryWorld = class {
     }
     moundGeo.computeVertexNormals();
     this.fillMound = new THREE.Mesh(moundGeo, this.fillMoundMat);
-    this.fillMound.position.y = PIT_BOTTOM_Y - 1.5;
+    this.fillMound.position.y = this.currentPitBottomY - 1.5;
     this.fillMound.receiveShadow = true;
     this.scene.add(this.fillMound);
   }
@@ -3171,9 +3171,19 @@ var QuarryWorld = class {
   pulseRegister() {
     this.registerPulse = 1;
   }
+  setPitTier(tier) {
+    const safeTier = Math.max(1, Math.min(40, Math.floor(tier)));
+    const depthScale = 1 + (safeTier - 1) * 0.22;
+    const wallHeight = Math.abs(PIT_BOTTOM_Y) + 2;
+    this.currentPitBottomY = PIT_BOTTOM_Y * depthScale;
+    this.pitWall.scale.y = depthScale;
+    this.pitWall.position.y = -wallHeight * depthScale * 0.5 + 0.1;
+    this.fillMound.position.y = this.currentPitBottomY - 1.5;
+    this.pitLight.position.y = this.currentPitBottomY + Math.min(22, Math.abs(this.currentPitBottomY) * 0.78);
+  }
   getFillSurfaceY(fillRatio) {
     const clamped = Math.max(0, Math.min(1, fillRatio));
-    return PIT_BOTTOM_Y + clamped * (PIT_TOP_FILL_Y - PIT_BOTTOM_Y);
+    return this.currentPitBottomY + clamped * (PIT_TOP_FILL_Y - this.currentPitBottomY);
   }
   update(dt, elapsed2, fillRatio, isRaining) {
     const targetSurfaceY = this.getFillSurfaceY(fillRatio);
@@ -3516,6 +3526,7 @@ var TycoonSimulation = class {
   }
   applyLoadedSave(loaded) {
     this.save = loaded;
+    this.world.setPitTier(this.save.pitTier);
     for (const auto of AUTOMATIONS) {
       const lvl = this.save.automationLevels[auto.id] ?? 0;
       if (lvl > 0) {
@@ -3623,13 +3634,7 @@ var TycoonSimulation = class {
     return { fired: true, cooldown };
   }
   spawnFallingItem(x, y, z, vx, vy, vz, material, cashMultiplier, fromAuto) {
-    if (this.fallingItems.length >= 100) {
-      const oldest = this.fallingItems.shift();
-      if (oldest) {
-        this.world.releaseItemMesh(oldest.meshIndex);
-        this.creditItemImpact(oldest, false);
-      }
-    }
+    if (this.fallingItems.length >= 100) return;
     const meshIndex = this.world.acquireItemMesh(material);
     this.fallingItems.push({
       id: this.nextItemId++,
@@ -3678,6 +3683,7 @@ var TycoonSimulation = class {
     this.save.pitTier += 1;
     this.save.pitFill = 0;
     this.save.pitCapacity = Math.round(260 * Math.pow(2.15, this.save.pitTier - 1));
+    this.world.setPitTier(this.save.pitTier);
     this.pitCompletedPending = false;
     persistSave(this.save);
     this.callbacks.onStateChanged();
@@ -3775,9 +3781,10 @@ var TycoonSimulation = class {
         const bay = this.world.automationBays[def.bayIndex];
         if (!bay) continue;
         const dropsPerSec = def.baseDropsPerSec * (1 + (lvl - 1) * 0.42) * rainFactor;
-        const acc = (this.autoAccumulators.get(def.id) ?? 0) + dt * dropsPerSec;
-        if (acc >= 1) {
-          this.autoAccumulators.set(def.id, acc - Math.floor(acc));
+        let acc = (this.autoAccumulators.get(def.id) ?? 0) + dt * dropsPerSec;
+        let spawned = 0;
+        while (acc >= 1 && spawned < 8 && this.fallingItems.length < 100) {
+          acc -= 1;
           const mat = this.pickRandomMaterial(def.bayIndex >= 3);
           const tip = bay.chuteTip;
           const dir = bay.inwardDir;
@@ -3793,9 +3800,9 @@ var TycoonSimulation = class {
             def.valueMultiplier,
             true
           );
-        } else {
-          this.autoAccumulators.set(def.id, acc);
+          spawned += 1;
         }
+        this.autoAccumulators.set(def.id, acc);
       }
     }
     const fillSurfaceY = this.world.getFillSurfaceY(this.save.pitFill / Math.max(1, this.save.pitCapacity));
@@ -4132,6 +4139,8 @@ var screenState = "title";
 var paused = false;
 var nearRegister = false;
 var elapsed = 0;
+var saveReady = false;
+var startQueued = false;
 var ui;
 var sim = new TycoonSimulation(world, audio, {
   onCashPopup: (amount, fromAuto) => {
@@ -4185,6 +4194,10 @@ function performDrop() {
 }
 function startGame() {
   if (screenState === "playing") return;
+  if (!saveReady) {
+    startQueued = true;
+    return;
+  }
   audio.unlock();
   audio.play("click");
   screenState = "playing";
@@ -4218,6 +4231,11 @@ loadSave().then((loaded) => {
   sim.applyLoadedSave(loaded);
   player.setTool(sim.save.activeTool);
   ui.updateHud();
+  saveReady = true;
+  if (startQueued) startGame();
+}).catch(() => {
+  saveReady = true;
+  if (startQueued) startGame();
 });
 registerAutoSave(() => sim.save);
 window.addEventListener("keydown", (e) => {

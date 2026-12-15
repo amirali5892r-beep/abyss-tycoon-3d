@@ -49,6 +49,8 @@ export class QuarryWorld {
   private pitWallMat!: THREE.MeshStandardMaterial;
   private fillMound!: THREE.Mesh;
   private fillMoundMat!: THREE.MeshStandardMaterial;
+  private pitWall!: THREE.Mesh;
+  private currentPitBottomY = PIT_BOTTOM_Y;
   private conveyorTemplate: THREE.Group | null = null;
   private registerLedMat: THREE.MeshStandardMaterial | null = null;
   private registerPulse = 0;
@@ -190,10 +192,10 @@ export class QuarryWorld {
       wPos.setZ(i, z * scale);
     }
     wallGeo.computeVertexNormals();
-    const pitWall = new THREE.Mesh(wallGeo, this.pitWallMat);
-    pitWall.position.y = -pitDepth * 0.5 + 0.1;
-    pitWall.receiveShadow = true;
-    this.scene.add(pitWall);
+    this.pitWall = new THREE.Mesh(wallGeo, this.pitWallMat);
+    this.pitWall.position.y = -pitDepth * 0.5 + 0.1;
+    this.pitWall.receiveShadow = true;
+    this.scene.add(this.pitWall);
 
     // Thick concrete/stone rim collar lip around the pit edge
     const metalTex = this.loadTexture('assets/textures/industrial_metal.png', 12, 1, true);
@@ -235,7 +237,7 @@ export class QuarryWorld {
     }
     moundGeo.computeVertexNormals();
     this.fillMound = new THREE.Mesh(moundGeo, this.fillMoundMat);
-    this.fillMound.position.y = PIT_BOTTOM_Y - 1.5;
+    this.fillMound.position.y = this.currentPitBottomY - 1.5;
     this.fillMound.receiveShadow = true;
     this.scene.add(this.fillMound);
   }
@@ -604,9 +606,21 @@ export class QuarryWorld {
     this.registerPulse = 1.0;
   }
 
+  public setPitTier(tier: number): void {
+    // Each completed tier deepens the visible quarry by 22%, without moving the rim.
+    const safeTier = Math.max(1, Math.min(40, Math.floor(tier)));
+    const depthScale = 1 + (safeTier - 1) * 0.22;
+    const wallHeight = Math.abs(PIT_BOTTOM_Y) + 2;
+    this.currentPitBottomY = PIT_BOTTOM_Y * depthScale;
+    this.pitWall.scale.y = depthScale;
+    this.pitWall.position.y = -wallHeight * depthScale * 0.5 + 0.1;
+    this.fillMound.position.y = this.currentPitBottomY - 1.5;
+    this.pitLight.position.y = this.currentPitBottomY + Math.min(22, Math.abs(this.currentPitBottomY) * 0.78);
+  }
+
   public getFillSurfaceY(fillRatio: number): number {
     const clamped = Math.max(0, Math.min(1, fillRatio));
-    return PIT_BOTTOM_Y + clamped * (PIT_TOP_FILL_Y - PIT_BOTTOM_Y);
+    return this.currentPitBottomY + clamped * (PIT_TOP_FILL_Y - this.currentPitBottomY);
   }
 
   public update(dt: number, elapsed: number, fillRatio: number, isRaining: boolean): void {

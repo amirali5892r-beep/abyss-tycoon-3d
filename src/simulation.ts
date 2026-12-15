@@ -43,6 +43,7 @@ export class TycoonSimulation {
 
   public applyLoadedSave(loaded: SaveData): void {
     this.save = loaded;
+    this.world.setPitTier(this.save.pitTier);
     for (const auto of AUTOMATIONS) {
       const lvl = this.save.automationLevels[auto.id] ?? 0;
       if (lvl > 0) {
@@ -192,13 +193,9 @@ export class TycoonSimulation {
     fromAuto: boolean
   ): void {
     // Cap active airborne items for silky performance
-    if (this.fallingItems.length >= 100) {
-      const oldest = this.fallingItems.shift();
-      if (oldest) {
-        this.world.releaseItemMesh(oldest.meshIndex);
-        this.creditItemImpact(oldest, false);
-      }
-    }
+    // Never award money for an item that did not physically reach the pit.
+    // Drop excess spawns while the pool is full; the next frame can spawn again.
+    if (this.fallingItems.length >= 100) return;
 
     const meshIndex = this.world.acquireItemMesh(material);
     this.fallingItems.push({
@@ -257,6 +254,7 @@ export class TycoonSimulation {
     this.save.pitTier += 1;
     this.save.pitFill = 0;
     this.save.pitCapacity = Math.round(260 * Math.pow(2.15, this.save.pitTier - 1));
+    this.world.setPitTier(this.save.pitTier);
     this.pitCompletedPending = false;
     persistSave(this.save);
     this.callbacks.onStateChanged();
@@ -371,9 +369,11 @@ export class TycoonSimulation {
         if (!bay) continue;
 
         const dropsPerSec = def.baseDropsPerSec * (1 + (lvl - 1) * 0.42) * rainFactor;
-        const acc = (this.autoAccumulators.get(def.id) ?? 0) + dt * dropsPerSec;
-        if (acc >= 1.0) {
-          this.autoAccumulators.set(def.id, acc - Math.floor(acc));
+        let acc = (this.autoAccumulators.get(def.id) ?? 0) + dt * dropsPerSec;
+        // Preserve accumulated work after a slow frame; cap per-frame spawns for stability.
+        let spawned = 0;
+        while (acc >= 1.0 && spawned < 8 && this.fallingItems.length < 100) {
+          acc -= 1.0;
           const mat = this.pickRandomMaterial(def.bayIndex >= 3);
           const tip = bay.chuteTip;
           const dir = bay.inwardDir;
@@ -389,9 +389,9 @@ export class TycoonSimulation {
             def.valueMultiplier,
             true
           );
-        } else {
-          this.autoAccumulators.set(def.id, acc);
+          spawned += 1;
         }
+        this.autoAccumulators.set(def.id, acc);
       }
     }
 

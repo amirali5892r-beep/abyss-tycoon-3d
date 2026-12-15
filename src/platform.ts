@@ -71,13 +71,14 @@ export async function loadSave(): Promise<SaveData> {
   const storage = window.pillowfort?.storage;
   if (storage) {
     try {
-      const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 600));
+      const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200));
       const loaded = await Promise.race([storage.get(SAVE_KEY, null), timeout]);
-      return hydrateSave(loaded);
+      if (loaded !== null && loaded !== undefined) return hydrateSave(loaded);
     } catch {
-      return structuredClone(DEFAULT_SAVE);
+      // Continue to the browser save instead of silently resetting progress.
     }
   }
+
   const raw = safeLocalGet(SAVE_KEY);
   if (!raw) return structuredClone(DEFAULT_SAVE);
   try {
@@ -88,11 +89,11 @@ export async function loadSave(): Promise<SaveData> {
 }
 
 export function persistSave(data: SaveData): void {
+  // Keep a local backup even when the host storage API is available.
+  safeLocalSet(SAVE_KEY, JSON.stringify(data));
   const storage = window.pillowfort?.storage;
   if (storage) {
     void storage.set(SAVE_KEY, data).catch(() => {});
-  } else {
-    safeLocalSet(SAVE_KEY, JSON.stringify(data));
   }
 }
 

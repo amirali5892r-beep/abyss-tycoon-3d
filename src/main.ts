@@ -30,6 +30,8 @@ let screenState: ScreenState = 'title';
 let paused = false;
 let nearRegister = false;
 let elapsed = 0;
+let saveReady = false;
+let startQueued = false;
 
 let ui!: GameUI;
 
@@ -90,6 +92,10 @@ function performDrop(): boolean {
 
 function startGame(): void {
   if (screenState === 'playing') return;
+  if (!saveReady) {
+    startQueued = true;
+    return;
+  }
   audio.unlock();
   audio.play('click');
   screenState = 'playing';
@@ -126,6 +132,12 @@ loadSave().then((loaded) => {
   sim.applyLoadedSave(loaded);
   player.setTool(sim.save.activeTool);
   ui.updateHud();
+  saveReady = true;
+  if (startQueued) startGame();
+}).catch(() => {
+  // Keep the game playable even if both persistence providers fail.
+  saveReady = true;
+  if (startQueued) startGame();
 });
 
 registerAutoSave(() => sim.save);

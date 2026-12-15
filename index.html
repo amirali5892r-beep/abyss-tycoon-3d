@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Abyss Tycoon 3D</title>
+  <script src="https://www.gstatic.com/pillowfort/storage/v1.js" crossorigin="anonymous"></script><script type="importmap">
+  {"imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+    "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+  }}
+  </script>
+  <script src="https://www.gstatic.com/pillowfort/touch-gamepad/v1.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Lilita One';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --amber: #f5a623;
+      --amber-bright: #ffd15c;
+      --slate-deep: #141a21;
+      --slate-panel: rgba(20, 26, 33, 0.90);
+      --slate-border: #3b4b5c;
+      --led-green: #38f289;
+      --paper: #f3ecd8;
+      --rust: #d95b2b;
+      --rain-blue: #64b5f6;
+      --font-display: 'Lilita One', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1a2129;
+      font-family: var(--font-mono);
+      color: var(--paper);
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+
+    /* Full-screen UI overlay container */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Title Screen Overlay over Live 3D Pit */
+    #title-screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+      background: radial-gradient(circle at 50% 48%, rgba(20, 26, 33, 0.18) 0%, rgba(14, 18, 24, 0.78) 100%);
+      pointer-events: auto;
+      transition: opacity 0.28s ease;
+    }
+    #title-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .title-badge {
+      background: repeating-linear-gradient(
+        -45deg,
+        #f5a623,
+        #f5a623 12px,
+        #1a2028 12px,
+        #1a2028 24px
+      );
+      padding: 5px;
+      border-radius: 6px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+      max-width: 560px;
+      width: 100%;
+    }
+    .title-inner {
+      background: linear-gradient(180deg, #1d2630 0%, #131920 100%);
+      border: 2px solid #4a5b6e;
+      border-radius: 4px;
+      padding: 26px 28px 24px;
+      text-align: center;
+    }
+    .title-kicker {
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      color: var(--amber);
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .title-heading {
+      font-family: var(--font-display);
+      font-size: clamp(38px, 6.5vw, 58px);
+      line-height: 1.02;
+      letter-spacing: 0.03em;
+      color: #fff6df;
+      text-shadow: 0 4px 0 #8a4312, 0 8px 20px rgba(0, 0, 0, 0.6);
+      margin: 0 0 12px;
+    }
+    .title-subtitle {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #c8d3de;
+      margin: 0 auto 20px;
+      max-width: 440px;
+    }
+    .title-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      font-family: var(--font-display);
+      font-size: 22px;
+      letter-spacing: 0.06em;
+      color: #161b21;
+      background: linear-gradient(180deg, #ffd463 0%, #f09c1a 100%);
+      border: 3px solid #fff0b8;
+      border-radius: 6px;
+      padding: 12px 34px;
+      min-height: 50px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #945208, 0 10px 24px rgba(0, 0, 0, 0.5);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:active { transform: translateY(3px); box-shadow: 0 2px 0 #945208; }
+
+    .title-controls-hint {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #93a4b5;
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .title-controls-hint span b { color: var(--amber-bright); }
+
+    /* Gameplay HUD */
+    #hud {
+      position: absolute;
+      inset: 0;
+      padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    #hud.active { display: flex; }
+
+    /* Top HUD Row */
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+    .hud-left-spacer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 140px;
+    }
+    .cash-plate {
+      background: var(--slate-panel);
+      border: 2px solid var(--slate-border);
+      border-left: 5px solid var(--led-green);
+      border-radius: 5px;
+      padding: 7px 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+    .cash-label {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: #8fa3b8;
+      text-transform: uppercase;
+    }
+    .cash-value {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: clamp(18px, 2.4vw, 24px);
+      color: var(--led-green);
+      text-shadow: 0 0 10px rgba(56, 242, 137, 0.35);
+      line-height: 1.15;
+    }
+    .cash-rate {
+      font-size: 11px;
+      color: var(--amber-bright);
+    }
+
+    /* Center Minimalist Pit Fill Meter */
+    .fill-meter-wrap {
+      flex: 1;
+      max-width: 420px;
+      min-width: 180px;
+      background: var(--slate-panel);
+      border: 2px solid var(--slate-border);
+      border-radius: 5px;
+      padding: 7px 12px 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+    .fill-meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+    .fill-meter-title {
+      color: var(--amber-bright);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .fill-meter-pct {
+      color: #ffffff;
+    }
+    .fill-bar-track {
+      width: 100%;
+      height: 12px;
+      background: #0d1218;
+      border: 1px solid #354556;
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+    .fill-bar-inner {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #c96420 0%, #f5a623 65%, #ffe17d 100%);
+      transition: width 0.2s ease-out;
+    }
+    .weather-pill {
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #a9bacb;
+    }
+    .weather-pill.storm {
+      color: #7cc8ff;
+      text-shadow: 0 0 8px rgba(100, 181, 246, 0.55);
+    }
+
+    /* Top-right Quick Actions */
+    .hud-right-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .hud-btn {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--paper);
+      background: var(--slate-panel);
+      border: 2px solid var(--amber);
+      border-radius: 5px;
+      padding: 8px 12px;
+      min-height: 44px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+      transition: background 0.12s ease, transform 0.08s ease;
+    }
+    .hud-btn:hover { background: #263340; }
+    .hud-btn:active { transform: translateY(1px); }
+    .hud-btn.muted { border-color: #5c6e80; color: #8c9dad; }
+
+    /* Center Crosshair & Context Prompt */
+    #crosshair {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 16px;
+      height: 16px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      display: none;
+    }
+    #crosshair.active { display: block; }
+    #crosshair::before, #crosshair::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 246, 223, 0.85);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.85);
+    }
+    #crosshair::before { left: 7px; top: 0; width: 2px; height: 16px; }
+    #crosshair::after { top: 7px; left: 0; height: 2px; width: 16px; }
+
+    #context-prompt {
+      position: fixed;
+      left: 50%;
+      top: 58%;
+      transform: translateX(-50%);
+      background: rgba(16, 22, 28, 0.92);
+      border: 2px solid var(--amber);
+      border-radius: 5px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff6df;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+      display: none;
+      pointer-events: auto;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #context-prompt.visible { display: block; }
+
+    /* Floating Cash Popups */
+    #cash-popups {
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .cash-popup {
+      font-family: var(--font-display);
+      font-size: 22px;
+      color: var(--led-green);
+      text-shadow: 0 2px 0 #0a2e18, 0 4px 10px rgba(0, 0, 0, 0.65);
+      animation: floatUp 0.9s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(10px) scale(0.85); }
+      18% { opacity: 1; transform: translateY(0) scale(1.06); }
+      100% { opacity: 0; transform: translateY(-34px) scale(0.96); }
+    }
+
+    /* Bottom Tool Dock */
+    .hud-bottom {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      width: 100%;
+      pointer-events: none;
+    }
+    .tool-dock {
+      display: flex;
+      gap: 8px;
+      background: var(--slate-panel);
+      border: 2px solid var(--slate-border);
+      border-radius: 6px;
+      padding: 6px;
+      pointer-events: auto;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+    .tool-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 104px;
+      min-height: 48px;
+      padding: 6px 10px;
+      background: #1b242e;
+      border: 2px solid #354556;
+      border-radius: 4px;
+      color: #b4c2d0;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s, transform 0.08s;
+      font-family: var(--font-mono);
+    }
+    .tool-slot.selected {
+      background: #2b3847;
+      border-color: var(--amber-bright);
+      color: #ffffff;
+      box-shadow: inset 0 0 10px rgba(245, 166, 35, 0.22);
+    }
+    .tool-slot-key {
+      font-size: 10px;
+      color: var(--amber);
+      font-weight: 700;
+    }
+    .tool-slot-name {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tool-slot-tier {
+      font-size: 10px;
+      color: #8ca0b5;
+    }
+
+    /* Digital Ledger Overlay (Shop & Automation) */
+    #ledger-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(10, 14, 19, 0.72);
+      pointer-events: auto;
+      z-index: 30;
+    }
+    #ledger-modal.open { display: flex; }
+
+    .ledger-frame {
+      width: min(760px, 96vw);
+      max-height: min(600px, 90dvh);
+      display: flex;
+      flex-direction: column;
+      background: #161d25;
+      border: 3px solid var(--amber);
+      border-radius: 8px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+    .ledger-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: linear-gradient(90deg, #212c38 0%, #172029 100%);
+      border-bottom: 2px solid #38495c;
+      gap: 12px;
+    }
+    .ledger-title-group h2 {
+      font-family: var(--font-display);
+      font-size: 24px;
+      margin: 0;
+      color: var(--amber-bright);
+      letter-spacing: 0.04em;
+    }
+    .ledger-title-group p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #9cb0c4;
+    }
+    .ledger-balance {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--led-green);
+      background: #0c1218;
+      border: 1px solid #2c4a3c;
+      border-radius: 4px;
+      padding: 6px 12px;
+    }
+    .ledger-close {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      background: #3a2323;
+      border: 2px solid #c94c4c;
+      border-radius: 5px;
+      padding: 8px 14px;
+      min-height: 44px;
+      cursor: pointer;
+    }
+    .ledger-close:hover { background: #592e2e; }
+
+    .ledger-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 16px 0;
+      background: #121820;
+      border-bottom: 2px solid #2b3847;
+    }
+    .ledger-tab {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      color: #93a7bc;
+      background: #1a232d;
+      border: 2px solid #2b3847;
+      border-bottom: none;
+      border-radius: 5px 5px 0 0;
+      padding: 9px 16px;
+      min-height: 44px;
+      cursor: pointer;
+    }
+    .ledger-tab.active {
+      background: #1f2b38;
+      color: var(--amber-bright);
+      border-color: var(--amber);
+    }
+
+    .ledger-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 10px;
+      flex: 1;
+    }
+
+    .upgrade-card {
+      background: #1d2631;
+      border: 2px solid #324355;
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .upgrade-card.maxed {
+      border-color: #2f6c4f;
+      background: #182722;
+    }
+    .upgrade-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .upgrade-name {
+      font-family: var(--font-display);
+      font-size: 18px;
+      color: #fff6df;
+      line-height: 1.15;
+    }
+    .upgrade-lvl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber-bright);
+      background: #10161d;
+      border: 1px solid #41556a;
+      border-radius: 3px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+    .upgrade-desc {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #b7c7d8;
+    }
+    .upgrade-stat {
+      font-size: 11px;
+      color: var(--led-green);
+      font-weight: 700;
+    }
+    .upgrade-buy-btn {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      width: 100%;
+      min-height: 44px;
+      border-radius: 4px;
+      border: 2px solid #ffe08a;
+      background: linear-gradient(180deg, #f5b833 0%, #d98612 100%);
+      color: #141920;
+      cursor: pointer;
+    }
+    .upgrade-buy-btn:disabled {
+      background: #27313d;
+      border-color: #3d4b5a;
+      color: #778899;
+      cursor: not-allowed;
+    }
+
+    /* Stage Complete Banner */
+    #stage-banner {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: #161d25;
+      border: 3px solid var(--led-green);
+      border-radius: 8px;
+      padding: 22px 28px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+      display: none;
+      pointer-events: auto;
+      z-index: 40;
+      max-width: 440px;
+      width: 92vw;
+    }
+    #stage-banner.open { display: block; }
+    #stage-banner h2 {
+      font-family: var(--font-display);
+      font-size: 32px;
+      color: var(--led-green);
+      margin: 0 0 8px;
+    }
+    #stage-banner p {
+      font-size: 14px;
+      color: #d0dce8;
+      margin: 0 0 18px;
+      line-height: 1.45;
+    }
+
+    /* Compact Phone Landscape Adjustments */
+    @media (max-width: 900px) and (max-height: 500px) {
+      .hud-left-spacer { margin-left: 46px; }
+      .cash-plate { padding: 5px 10px; }
+      .cash-value { font-size: 16px; }
+      .fill-meter-wrap { padding: 5px 10px; max-width: 300px; }
+      .tool-slot { min-width: 82px; min-height: 44px; padding: 4px 6px; }
+      .tool-slot-tier { display: none; }
+      .title-inner { padding: 16px 18px; }
+      .title-subtitle { margin-bottom: 12px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="ui-root">
+    <!-- Title Screen -->
+    <div id="title-screen">
+      <div class="title-badge">
+        <div class="title-inner">
+          <div class="title-kicker">Excavation Site Operations</div>
+          <h1 class="title-heading">ABYSS TYCOON 3D</h1>
+          <p class="title-subtitle">
+            Dump soil, gravel, scrap steel, and boulders into the massive quarry pit. Earn cash on impact and build an automated rim operation.
+          </p>
+          <div class="title-actions">
+            <button id="btn-start" class="btn-primary">START SHIFT</button>
+          </div>
+          <div id="title-controls-hint" class="title-controls-hint">
+            <span><b>WASD</b> Move</span>
+            <span><b>Mouse</b> Look</span>
+            <span><b>Click / Space</b> Drop</span>
+            <span><b>1-3</b> Tools</span>
+            <span><b>E / Tab</b> Ledger</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gameplay HUD -->
+    <div id="hud">
+      <div class="hud-top">
+        <div class="hud-left-spacer">
+          <div class="cash-plate">
+            <div class="cash-label">Site Funds</div>
+            <div id="hud-cash" class="cash-value">$0</div>
+            <div id="hud-rate" class="cash-rate">Auto: $0/s</div>
+          </div>
+        </div>
+
+        <div class="fill-meter-wrap">
+          <div class="fill-meter-header">
+            <span id="hud-pit-tier" class="fill-meter-title">PIT TIER 1</span>
+            <span id="hud-fill-pct" class="fill-meter-pct">0.0%</span>
+          </div>
+          <div class="fill-bar-track">
+            <div id="hud-fill-bar" class="fill-bar-inner"></div>
+          </div>
+          <div id="hud-weather" class="weather-pill">
+            <span>CLEAR SKIES</span>
+            <span>DROP SPEED 100%</span>
+          </div>
+        </div>
+
+        <div class="hud-right-actions">
+          <button id="btn-ledger" class="hud-btn">LEDGER [E]</button>
+          <button id="btn-mute" class="hud-btn" aria-label="Toggle Sound">SFX ON</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="tool-dock" id="tool-dock">
+          <button class="tool-slot selected" data-tool="shovel">
+            <span class="tool-slot-key">[1]</span>
+            <span class="tool-slot-name">Shovel</span>
+            <span class="tool-slot-tier" id="tool-tier-shovel">Lv.1</span>
+          </button>
+          <button class="tool-slot" data-tool="wheelbarrow">
+            <span class="tool-slot-key">[2]</span>
+            <span class="tool-slot-name">Barrow</span>
+            <span class="tool-slot-tier" id="tool-tier-wheelbarrow">Lv.1</span>
+          </button>
+          <button class="tool-slot" data-tool="launcher">
+            <span class="tool-slot-key">[3]</span>
+            <span class="tool-slot-name">Launcher</span>
+            <span class="tool-slot-tier" id="tool-tier-launcher">Lv.1</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="crosshair"></div>
+    <button id="context-prompt">[E] Cash Register &amp; Digital Ledger</button>
+    <div id="cash-popups"></div>
+
+    <!-- Digital Ledger Modal -->
+    <div id="ledger-modal">
+      <div class="ledger-frame">
+        <div class="ledger-header">
+          <div class="ledger-title-group">
+            <h2>DIGITAL SITE LEDGER</h2>
+            <p>Invest pit earnings into conveyors, richer materials &amp; heavy gear</p>
+          </div>
+          <div id="ledger-cash" class="ledger-balance">$0</div>
+          <button id="btn-ledger-close" class="ledger-close">CLOSE [E]</button>
+        </div>
+        <div class="ledger-tabs">
+          <button class="ledger-tab active" data-tab="automation">Automation</button>
+          <button class="ledger-tab" data-tab="materials">Materials</button>
+          <button class="ledger-tab" data-tab="tools">Tools &amp; Gear</button>
+        </div>
+        <div id="ledger-body" class="ledger-body"></div>
+      </div>
+    </div>
+
+    <!-- Pit Filled Milestone Modal -->
+    <div id="stage-banner">
+      <h2>PIT FILLED!</h2>
+      <p id="stage-banner-msg">You filled the massive quarry pit and earned a completion payout!</p>
+      <button id="btn-next-pit" class="btn-primary">EXCAVATE DEEPER PIT</button>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>
